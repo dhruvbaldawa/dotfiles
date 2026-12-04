@@ -89,13 +89,16 @@ if [[ "$OSTYPE" == linux* ]] && (( $+commands[gnome-keyring-daemon] && $+command
       org.freedesktop.Secret.Collection Locked 2>/dev/null) || return 0
     [[ "$out" != "b false" ]]
   }
-  # Export tokens that tools read from the environment. Lookups never prompt:
-  # on a locked keyring they fail fast (no display for the prompter).
+  # Load the git signing key, kept only in the keyring, into the RAM-only agent
+  # (devserver-ssh-agent.service) unless it is already there. Lookups never
+  # prompt: on a locked keyring they fail fast (no display for the prompter).
   _keyring_load_env() {
     _keyring_locked && return 0
-    local v
-    v=$(secret-tool lookup service claude-code account oauth-token 2>/dev/null)
-    [[ -n "$v" ]] && export CLAUDE_CODE_OAUTH_TOKEN="$v"
+    local agent="${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.socket"
+    [[ -S "$agent" ]] || return 0
+    SSH_AUTH_SOCK="$agent" ssh-add -L 2>/dev/null | grep -q " pastel-agents$" && return 0
+    secret-tool lookup service pastel-agents account ssh-signing-key 2>/dev/null \
+      | SSH_AUTH_SOCK="$agent" ssh-add -q - 2>/dev/null
   }
   keyring-unlock() {
     _keyring_locked || { print "keyring: already unlocked"; _keyring_load_env; return 0; }
@@ -116,7 +119,6 @@ if [[ "$OSTYPE" == linux* ]] && (( $+commands[gnome-keyring-daemon] && $+command
   }
   keyring-lock() {
     secret-tool lock --collection=login && print "keyring: locked"
-    unset CLAUDE_CODE_OAUTH_TOKEN
   }
   _keyring_load_env
 fi
