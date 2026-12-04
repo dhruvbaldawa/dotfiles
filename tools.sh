@@ -6,7 +6,9 @@
   # to be loaded by .zshrc's __cache_eval before this file sources, but that is
   # an ordering accident — make the dependency explicit.
   zmodload zsh/stat zsh/datetime 2>/dev/null
-  local cache="${TMPDIR:-/tmp}/zsh-secrets-${UID}"
+  # XDG_RUNTIME_DIR is a per-user tmpfs on Linux; /tmp there is often the root
+  # disk, which would leave decrypted secrets in every VM snapshot. Unset on macOS.
+  local cache="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/zsh-secrets-${UID}"
   local now=0 mtime=0
   (( now = EPOCHSECONDS ))
   local -A _cs
@@ -72,3 +74,49 @@ export OPENCODE_OTLP_ENDPOINT="${OTEL_EXPORTER_OTLP_ENDPOINT}"
 export OPENCODE_OTLP_PROTOCOL="${OTEL_EXPORTER_OTLP_PROTOCOL}"
 export OPENCODE_OTLP_HEADERS="${OTEL_EXPORTER_OTLP_HEADERS}"
 export OPENCODE_RESOURCE_ATTRIBUTES="service.name=opencode,service.namespace=cli-agents,plan=opencode-go"
+
+# Keyring (Linux, headless): gnome-keyring's Secret Service on the user D-Bus
+# session. ~/.local/share/keyrings/login.keyring is encrypted with a password
+# typed at unlock time and never stored, so a disk snapshot holds ciphertext
+# only. Locked after every reboot: run `keyring-unlock` once, `keyring-lock`
+# when done. Non-interactive shells never source this file.
+if [[ "$OSTYPE" == linux* ]] && (( $+commands[gnome-keyring-daemon] && $+commands[secret-tool] )); then
+  # Returns 0 when the login keyring is locked, missing or unreachable.
+  _keyring_locked() {
+    local out
+    out=$(busctl --user get-property org.freedesktop.secrets \
+      /org/freedesktop/secrets/collection/login \
+      org.freedesktop.Secret.Collection Locked 2>/dev/null) || return 0
+    [[ "$out" != "b false" ]]
+  }
+  # Export tokens that tools read from the environment. Lookups never prompt:
+  # on a locked keyring they fail fast (no display for the prompter).
+  _keyring_load_env() {
+    _keyring_locked && return 0
+    local v
+    v=$(secret-tool lookup service claude-code account oauth-token 2>/dev/null)
+    [[ -n "$v" ]] && export CLAUDE_CODE_OAUTH_TOKEN="$v"
+  }
+  keyring-unlock() {
+    _keyring_locked || { print "keyring: already unlocked"; _keyring_load_env; return 0; }
+    local pw pw2
+    read -rs "pw?Keyring password: " || return 1; print
+    if [[ ! -f "${XDG_DATA_HOME:-$HOME/.local/share}/keyrings/login.keyring" ]]; then
+      read -rs "pw2?New keyring - repeat password: " || return 1; print
+      [[ "$pw" == "$pw2" ]] || { print -u2 "keyring: passwords differ"; return 1; }
+    fi
+    # --replace: --unlock only takes effect on a freshly started daemon.
+    # print is a builtin, so the password never appears in argv or ps.
+    print -rn -- "$pw" | gnome-keyring-daemon --replace --daemonize --unlock --components=secrets >/dev/null 2>&1
+    pw= pw2=
+    sleep 0.5
+    _keyring_locked && { print -u2 "keyring: unlock failed (wrong password?)"; return 1; }
+    print "keyring: unlocked"
+    _keyring_load_env
+  }
+  keyring-lock() {
+    secret-tool lock --collection=login && print "keyring: locked"
+    unset CLAUDE_CODE_OAUTH_TOKEN
+  }
+  _keyring_load_env
+fi
