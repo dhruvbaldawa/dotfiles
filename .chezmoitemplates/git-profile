@@ -4,22 +4,23 @@
   Reads .chezmoidata git.profiles.<name>:
     email          non-secret; falls back to gopass <prefix>/profile/gitemail
     sshKey         GitHub auth key for core.sshCommand; falls back to the caller's sshKey
-    sshSigningKey  set = SSH signing; unset = GPG key from gopass <prefix>/profile/gitsigningkey
+    sshSigningKey  set = SSH signing; unset = GPG signing with gpgSigningKey
+    gpgSigningKey  GPG key id; falls back to gopass <prefix>/profile/gitsigningkey
   and git.sshAgent: set = authenticate and sign through that agent socket (Secretive on the Mac),
   leaving SSH_AUTH_SOCK on the default agent for everything else.
 */ -}}
 {{- $p := dig "git" "profiles" .name dict .data -}}
 {{- $agent := dig "git" "sshAgent" "" .data -}}
-{{- $sshKey := $p.sshKey | default .sshKey -}}
+{{- $sshKey := (get $p "sshKey") | default .sshKey -}}
 [user]
 name = Dhruv Baldawa
-{{- if $p.email }}
-email = {{ $p.email }}
+{{- if (get $p "email") }}
+email = {{ (get $p "email") }}
 {{- else }}
 email = {{ gopass (printf "%s/profile/gitemail" .gopassPrefix) }}
 {{- end }}
-{{- if $p.sshSigningKey }}
-signingkey = {{ $p.sshSigningKey }}
+{{- if (get $p "sshSigningKey") }}
+signingkey = {{ (get $p "sshSigningKey") }}
 
 [gpg]
 format = ssh
@@ -30,7 +31,11 @@ allowedSignersFile = ~/.config/git/allowed_signers
 program = {{ .data.chezmoi.homeDir }}/.config/git/ssh-keygen-agent
 {{- end }}
 {{- else }}
+{{- if (get $p "gpgSigningKey") }}
+signingkey = {{ get $p "gpgSigningKey" }}
+{{- else }}
 signingkey = {{ gopass (printf "%s/profile/gitsigningkey" .gopassPrefix) }}
+{{- end }}
 
 # Explicit, because another profile included earlier may set gpg.format = ssh.
 [gpg]

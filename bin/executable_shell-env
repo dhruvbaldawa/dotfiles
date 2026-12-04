@@ -8,7 +8,8 @@ PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH
 
 MANIFEST="${XDG_CONFIG_HOME:-$HOME/.config}/shell-env/manifest.yaml"
 GOPASS_BUNDLE="creds/shell-env"
-CACHE="${TMPDIR:-/tmp}/zsh-secrets-${UID}"
+# Must match tools.sh: XDG_RUNTIME_DIR (tmpfs) on Linux, TMPDIR on macOS.
+CACHE="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/zsh-secrets-${UID}"
 TTL=14400  # 4h in seconds
 
 # Parse manifest: output "VAR GOPASS_PATH" per line, skip comments and blanks.

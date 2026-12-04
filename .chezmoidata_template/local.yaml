@@ -2,10 +2,14 @@
 git:
   # Optional: agent socket for GitHub auth + signing (Mac: Secretive). Unset = default agent / key files.
   # sshAgent: "/Users/<you>/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh"
+  # Optional: GitHub over HTTPS with gh as credential helper (no GitHub SSH key on this machine).
+  # githubHttps:
+  #   gh: "/home/linuxbrew/.linuxbrew/bin/gh"
   profiles:
     personal:
       email: ""            # non-secret; empty = read from gopass personal/profile/gitemail
       sshSigningKey: ""    # e.g. "~/.ssh/id_github_dhruv.pub"; empty = GPG signing
+      # gpgSigningKey: ""  # GPG key id when not SSH signing; empty = read from gopass
       # sshKey: ""         # GitHub auth key for core.sshCommand; default ~/.ssh/id_github_dhruv
   includeRules:
     - when: "gitdir:~/**"
