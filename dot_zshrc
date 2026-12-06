@@ -160,6 +160,10 @@ if [[ $ZSH_VERSION != 5.1.1 && $TERM != dumb ]]; then
   zle -N self-insert url-quote-magic
 fi
 
+# No standout/inverse-video on pasted text (zsh defaults to paste:standout,
+# which renders grey chips wherever fast-syntax-highlighting leaves no style).
+zle_highlight=('paste:none')
+
 # Keep the terminfo-based key sequences above valid: enter keypad application
 # mode while the line editor is active, leave it when it finishes.
 function zle-line-init {
