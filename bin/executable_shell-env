@@ -7,6 +7,7 @@ set -u
 PATH=/opt/homebrew/bin:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH
 
 MANIFEST="${XDG_CONFIG_HOME:-$HOME/.config}/shell-env/manifest.yaml"
+PUSH_MANIFEST="${XDG_CONFIG_HOME:-$HOME/.config}/shell-env/push.yaml"
 GOPASS_BUNDLE="creds/shell-env"
 TTL=604800  # 7 days: after that, cached exports count as stale and are re-read from gopass
 DEFAULT_NAME="shell-env"
@@ -23,6 +24,24 @@ _sem_entries() {
         gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
         if ($1 && $2) print $1, $2
       }'
+}
+
+# Prints, one per line, the vars push may send to host $1 (its "host: VAR VAR ..." line in the push manifest).
+# Deny by default: a host with no line gets nothing.
+_push_vars() {
+  [[ -f "$PUSH_MANIFEST" ]] || return 0
+  sed 's/#.*//' "$PUSH_MANIFEST" \
+    | awk -v host="$1" -F': *' 'NF==2 {
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1)
+        if ($1 == host) { n = split($2, vars, /[[:space:]]+/); for (i = 1; i <= n; i++) if (vars[i]) print vars[i] }
+      }'
+}
+
+# Keeps only the "export VAR=..." lines on stdin whose VAR is listed (one per line) in $1.
+# The list reaches awk space-separated: macOS awk rejects a newline inside a -v value.
+_only_vars() {
+  awk -v allowed="$(printf '%s' "$1" | tr '\n' ' ')" 'BEGIN { n = split(allowed, list, " "); for (i = 1; i <= n; i++) ok[list[i]] = 1 }
+    match($0, /^export [A-Za-z_][A-Za-z0-9_]*=/) { var = substr($0, 8, RLENGTH - 8); if (var in ok) print }'
 }
 
 # --- Keyring cache --------------------------------------------------------
@@ -202,12 +221,22 @@ case "${1:-help}" in
     printf 'shell-env: exports cached in the keyring\n' >&2
     ;;
 
-  # push HOST: decrypt here and cache the exports in HOST's keyring over SSH,
-  # for hosts that have no gopass store of their own.
+  # push HOST: decrypt here and cache, in HOST's keyring over SSH, only the vars the push manifest lists for HOST.
+  # For hosts that have no gopass store of their own; the host's cache is replaced, so a var dropped from its
+  # line is gone from the host after the next push.
   push)
     host=${2:?usage: shell-env push <ssh-host>}
+    allowed=$(_push_vars "$host")
+    [[ -n "$allowed" ]] || { printf 'shell-env: %s has no line in %s; nothing pushed\n' "$host" "$PUSH_MANIFEST" >&2; exit 1; }
     fresh=$(_from_gopass) || { printf 'shell-env: decrypt failed\n' >&2; exit 1; }
-    printf '%s\n' "$fresh" | ssh "$host" 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus ~/bin/shell-env store'
+    subset=$(printf '%s\n' "$fresh" | _only_vars "$allowed")
+    sent=$(printf '%s\n' "$subset" | sed -nE 's/^export ([A-Za-z_][A-Za-z0-9_]*)=.*/\1/p')
+    missing=$(comm -23 <(printf '%s\n' "$allowed" | sort -u) <(printf '%s\n' "$sent" | sort -u))
+    [[ -z "$missing" ]] || { printf 'shell-env: not in the bundle, so not pushed: %s\n' "$(echo $missing)" >&2; }
+    [[ -n "$subset" ]] || { printf 'shell-env: nothing to push to %s\n' "$host" >&2; exit 1; }
+    printf '%s\n' "$subset" | ssh "$host" 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus ~/bin/shell-env store' \
+      || exit 1
+    printf 'shell-env: pushed to %s: %s\n' "$host" "$(echo $sent)" >&2
     ;;
 
   help|--help|-h|*)
@@ -219,7 +248,7 @@ case "${1:-help}" in
     printf '  clear [N] Delete a keyring cache (forces re-decrypt on next shell start)\n'
     printf '  diff      Print manifest vars that are unset in the current environment\n'
     printf '  reload    Re-decrypt and re-cache; print exports to stdout\n'
-    printf '  push H    Cache the exports in host H'"'"'s keyring (hosts without gopass)\n'
+    printf '  push H    Cache in host H'"'"'s keyring only the vars %s lists for H\n' "$PUSH_MANIFEST"
     printf '\nSetup (first time):\n'
     printf '  1. Add entries to %s\n' "$MANIFEST"
     printf '     Format: VAR_NAME: gopass/path/to/secret\n'

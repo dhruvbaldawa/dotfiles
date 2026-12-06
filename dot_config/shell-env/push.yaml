@@ -1,0 +1,6 @@
+# shell-env push allowlist: which manifest vars `shell-env push <host>` may send to each host.
+# No secrets here — this file is chezmoi-tracked. Deny by default: a host with no line gets nothing.
+# Format: <ssh host as given to push>: VAR VAR ...   (one line per host)
+# Pushing replaces the host's whole cache, so removing a var here and pushing again removes it there.
+
+pastel: FIRECRAWL_API_KEY OTEL_BEARER_TOKEN MCP_PROXY_AUTH BRAVE_API_KEY APPRISE_URLS
