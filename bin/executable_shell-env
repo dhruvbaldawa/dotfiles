@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# ABOUTME: Manage gopass-backed shell env vars via a single decrypted bundle in tmpfs.
-# ABOUTME: Commands: build list clear diff reload — see usage below.
+# ABOUTME: Manage gopass-backed shell env vars: one gopass bundle, cached only in the OS keyring.
+# ABOUTME: Commands: load get put build list clear diff reload store push — see usage below.
 set -u
 
 # Scripts don't inherit the interactive shell's PATH on macOS; set it explicitly.
-PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH
+PATH=/opt/homebrew/bin:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH
 
 MANIFEST="${XDG_CONFIG_HOME:-$HOME/.config}/shell-env/manifest.yaml"
 GOPASS_BUNDLE="creds/shell-env"
-# Must match tools.sh: XDG_RUNTIME_DIR (tmpfs) on Linux, TMPDIR on macOS.
-CACHE="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/zsh-secrets-${UID}"
-TTL=14400  # 4h in seconds
+TTL=604800  # 7 days: after that, cached exports count as stale and are re-read from gopass
+DEFAULT_NAME="shell-env"
 
 # Parse manifest: output "VAR GOPASS_PATH" per line, skip comments and blanks.
 _sem_entries() {
@@ -26,7 +25,122 @@ _sem_entries() {
       }'
 }
 
+# --- Keyring cache --------------------------------------------------------
+# Decrypted exports are cached only in the OS keyring (macOS login Keychain,
+# gnome-keyring on Linux), never in a file: no keyring, no cache. Each cache
+# has a name (the keyring service); its value is base64 of "<epoch>\n<exports>",
+# because `security` hex-dumps values that contain newlines.
+
+# Returns 0 when a keyring can be read and written without prompting.
+_kr_available() {
+  if [[ "$OSTYPE" == darwin* ]]; then
+    command -v security >/dev/null
+  else
+    command -v secret-tool >/dev/null && command -v busctl >/dev/null || return 1
+    # A locked or missing login collection would make secret-tool try to prompt.
+    [[ "$(busctl --user get-property org.freedesktop.secrets \
+      /org/freedesktop/secrets/collection/login \
+      org.freedesktop.Secret.Collection Locked 2>/dev/null)" == "b false" ]]
+  fi
+}
+
+# Prints the stored base64 value of cache $1; fails when there is none.
+_kr_get() {
+  if [[ "$OSTYPE" == darwin* ]]; then
+    security find-generic-password -a "$USER" -s "$1" -w 2>/dev/null
+  else
+    secret-tool lookup service "$1" account "$USER" 2>/dev/null
+  fi
+}
+
+# Stores the base64 value on stdin as cache $1. The value never appears in argv:
+# macOS gets the whole command on security's stdin, secret-tool reads the secret from stdin.
+_kr_put() {
+  local v
+  v=$(cat)
+  if [[ "$OSTYPE" == darwin* ]]; then
+    printf 'add-generic-password -U -a "%s" -s "%s" -l "%s" -w "%s"\n' "$USER" "$1" "$1" "$v" \
+      | security -i >/dev/null 2>&1
+  else
+    printf '%s' "$v" | secret-tool store --label="$1" service "$1" account "$USER" 2>/dev/null
+  fi
+}
+
+_kr_clear() {
+  if [[ "$OSTYPE" == darwin* ]]; then
+    security delete-generic-password -a "$USER" -s "$1" >/dev/null 2>&1
+  else
+    secret-tool clear service "$1" account "$USER" 2>/dev/null
+  fi
+  return 0
+}
+
+# Prints "fresh" or "stale" (by the TTL) on the first line, then cache $1's exports.
+# Fails when there is no keyring or no usable entry.
+_cache_read() {
+  local stored decoded ts
+  _kr_available && stored=$(_kr_get "$1") && [[ -n "$stored" ]] || return 1
+  decoded=$(printf '%s' "$stored" | base64 --decode 2>/dev/null) || return 1
+  ts=${decoded%%$'\n'*}
+  [[ "$ts" =~ ^[0-9]+$ && "$decoded" == *$'\n'* ]] || return 1
+  if (( $(date +%s) - ts < TTL )); then echo fresh; else echo stale; fi
+  printf '%s\n' "${decoded#*$'\n'}"
+}
+
+# Stamps the exports on stdin with the current time and caches them as $1, if a keyring is available.
+_cache_write() {
+  _kr_available || { cat >/dev/null; return 0; }
+  { date +%s; cat; } | base64 | tr -d '\n' | _kr_put "$1"
+}
+
+# Earlier versions cached the exports in plaintext files; delete any leftovers.
+_clear_legacy_files() {
+  local d
+  for d in "${XDG_RUNTIME_DIR:-}" "${TMPDIR:-}" /tmp; do
+    [[ -n "$d" ]] && rm -f "${d%/}"/zsh-secrets-"${UID}" "${d%/}"/zsh-secrets-"${UID}".tmp \
+      "${d%/}"/zsh-secrets-paystack-"${UID}" "${d%/}"/zsh-secrets-paystack-"${UID}".tmp 2>/dev/null
+  done
+  return 0
+}
+
+# Prints the exports from gopass; fails when gopass cannot decrypt the bundle.
+_from_gopass() {
+  command -v gopass >/dev/null || return 1
+  local b
+  b=$(gopass show -f "$GOPASS_BUNDLE" 2>/dev/null) && [[ -n "$b" ]] || return 1
+  printf '%s\n' "$b"
+}
+
 case "${1:-help}" in
+
+  # load: print the exports for tools.sh to eval at shell start.
+  # Fresh cache → it. Otherwise gopass, re-cached when there is a keyring.
+  # A host without gopass (exports pushed to it) keeps using its stale cache.
+  load)
+    _clear_legacy_files
+    cached=$(_cache_read "$DEFAULT_NAME") || cached=""
+    state=${cached%%$'\n'*} cached=${cached#*$'\n'}
+    if [[ "$state" == fresh ]]; then printf '%s\n' "$cached"; exit 0; fi
+    if fresh=$(_from_gopass); then
+      printf '%s\n' "$fresh" | _cache_write "$DEFAULT_NAME"
+      printf '%s\n' "$fresh"; exit 0
+    fi
+    [[ "$state" == stale ]] && { printf '%s\n' "$cached"; exit 0; }
+    exit 1
+    ;;
+
+  # get NAME: print cache NAME's exports if still fresh; fail otherwise (caller refreshes).
+  get)
+    name=${2:?usage: shell-env get <name>}
+    cached=$(_cache_read "$name") && [[ "${cached%%$'\n'*}" == fresh ]] || exit 1
+    printf '%s\n' "${cached#*$'\n'}"
+    ;;
+
+  # put NAME: cache the exports on stdin as NAME (no-op without a keyring).
+  put)
+    name=${2:?usage: shell-env put <name>}
+    _cache_write "$name"
+    ;;
 
   # build: gopass paths → single encrypted bundle in gopass.
   # Run once after initial setup and whenever a key is rotated.
@@ -56,9 +170,10 @@ case "${1:-help}" in
     done <<< "$entries"
     ;;
 
-  # clear: delete tmpfs cache (next shell start will re-decrypt).
+  # clear [NAME]: delete a keyring cache (default: the shell-env one) and old cache files.
   clear)
-    rm -f "$CACHE"
+    _kr_clear "${2:-$DEFAULT_NAME}"
+    _clear_legacy_files
     printf 'shell-env: cache cleared\n'
     ;;
 
@@ -72,25 +187,39 @@ case "${1:-help}" in
     (( ok )) && printf '  all vars present in environment\n'
     ;;
 
-  # reload: force re-decrypt and print exports to stdout.
+  # reload: re-decrypt from gopass, re-cache, and print exports to stdout.
   # Usage in current shell: eval "$(shell-env reload)"
   reload)
-    rm -f "$CACHE"
-    umask 077
-    gopass show -f "$GOPASS_BUNDLE" >"$CACHE" 2>/dev/null || {
-      printf 'shell-env: decrypt failed\n' >&2; exit 1
-    }
-    chmod 600 "$CACHE"
-    cat "$CACHE"
+    fresh=$(_from_gopass) || { printf 'shell-env: decrypt failed\n' >&2; exit 1; }
+    printf '%s\n' "$fresh" | _cache_write "$DEFAULT_NAME"
+    printf '%s\n' "$fresh"
+    ;;
+
+  # store: cache the exports on stdin in this host's keyring (the receiving end of push).
+  store)
+    _kr_available || { printf 'shell-env: no unlocked keyring here; nothing stored\n' >&2; exit 1; }
+    _cache_write "$DEFAULT_NAME"
+    printf 'shell-env: exports cached in the keyring\n' >&2
+    ;;
+
+  # push HOST: decrypt here and cache the exports in HOST's keyring over SSH,
+  # for hosts that have no gopass store of their own.
+  push)
+    host=${2:?usage: shell-env push <ssh-host>}
+    fresh=$(_from_gopass) || { printf 'shell-env: decrypt failed\n' >&2; exit 1; }
+    printf '%s\n' "$fresh" | ssh "$host" 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus ~/bin/shell-env store'
     ;;
 
   help|--help|-h|*)
     printf 'Usage: shell-env <command>\n\n'
-    printf '  build   Collect secrets from gopass, write encrypted bundle to %s\n' "$GOPASS_BUNDLE"
-    printf '  list    Show VAR → gopass path from manifest (no secret values printed)\n'
-    printf '  clear   Delete tmpfs cache (forces re-decrypt on next shell start)\n'
-    printf '  diff    Print manifest vars that are unset in the current environment\n'
-    printf '  reload  Force re-decrypt; print exports to stdout\n'
+    printf '  load      Print exports (fresh keyring cache, else gopass); tools.sh evals this\n'
+    printf '  get N     Print cache N if fresh, else fail;  put N  cache stdin as N\n'
+    printf '  build     Collect secrets from gopass, write encrypted bundle to %s\n' "$GOPASS_BUNDLE"
+    printf '  list      Show VAR → gopass path from manifest (no secret values printed)\n'
+    printf '  clear [N] Delete a keyring cache (forces re-decrypt on next shell start)\n'
+    printf '  diff      Print manifest vars that are unset in the current environment\n'
+    printf '  reload    Re-decrypt and re-cache; print exports to stdout\n'
+    printf '  push H    Cache the exports in host H'"'"'s keyring (hosts without gopass)\n'
     printf '\nSetup (first time):\n'
     printf '  1. Add entries to %s\n' "$MANIFEST"
     printf '     Format: VAR_NAME: gopass/path/to/secret\n'
@@ -100,7 +229,7 @@ case "${1:-help}" in
     printf '  1. Update the secret in gopass\n'
     printf '  2. shell-env build\n'
     printf '  3. eval "$(shell-env reload)"   # refresh active shell without restart\n'
-    printf '\nCache: %s (TTL %dh, chmod 600)\n' "$CACHE" $(( TTL / 3600 ))
+    printf '\nCache: OS keyring only (TTL %dd); no keyring, no cache\n' $(( TTL / 86400 ))
     exit 1
     ;;
 esac

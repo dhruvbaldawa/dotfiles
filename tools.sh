@@ -1,23 +1,13 @@
-# Secrets: decrypt gopass bundle to tmpfs cache (7-day TTL), source on hit.
-# Cold start (cache absent/expired): ~1.3s. Warm hit: <5ms.
+# Secrets: the gopass bundle's exports, cached only in the OS keyring (macOS
+# Keychain, gnome-keyring) with a 7-day TTL; no keyring, no cache, never a file.
 # Run "shell-env build" once to populate; "eval $(shell-env reload)" to refresh in-session.
 () {
-  # zstat needs zsh/stat and EPOCHSECONDS needs zsh/datetime; today both happen
-  # to be loaded by .zshrc's __cache_eval before this file sources, but that is
-  # an ordering accident — make the dependency explicit.
-  zmodload zsh/stat zsh/datetime 2>/dev/null
-  # XDG_RUNTIME_DIR is a per-user tmpfs on Linux; /tmp there is often the root
-  # disk, which would leave decrypted secrets in every VM snapshot. Unset on macOS.
-  local cache="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/zsh-secrets-${UID}"
-  local now=0 mtime=0
-  (( now = EPOCHSECONDS ))
-  local -A _cs
-  zstat -H _cs "$cache" 2>/dev/null && mtime=${_cs[mtime]}
   if [[ "$OSTYPE" == darwin* ]]; then
     # ~/.run isn't tmpfs on macOS, so a hard restart leaves the gopass
     # age-agent socket file behind after its process is gone. The agent then
     # fails to rebind on it ("address already in use") until it's cleared.
     # Any socket older than boot is guaranteed stale.
+    zmodload zsh/stat 2>/dev/null
     local sock="$HOME/.run/gopass/gopass-age-agent.sock" sock_mtime=0 boot_time=0
     local -A _sk
     zstat -H _sk "$sock" 2>/dev/null && sock_mtime=${_sk[mtime]}
@@ -27,17 +17,8 @@
       (( boot_time > 0 && sock_mtime < boot_time )) && command rm -f "$sock"
     fi
   fi
-  if (( now - mtime >= 604800 )); then
-    # Subshell: umask change must not leak into the interactive session.
-    # Atomic write: write to .tmp then rename so a failed decrypt never leaves
-    # a fresh-mtime empty file that suppresses retries for the whole TTL.
-    # `command mv -f`: bypass any interactive mv alias (safe-ops mv -i) so a
-    # cache refresh never blocks the shell on an overwrite prompt.
-    (umask 077; gopass show -f creds/shell-env >"${cache}.tmp" 2>/dev/null) \
-      && command mv -f "${cache}.tmp" "$cache" \
-      || command rm -f "${cache}.tmp"
-  fi
-  [[ -s "$cache" ]] && source "$cache"
+  local exports
+  exports=$("$HOME/bin/shell-env" load 2>/dev/null) && eval "$exports"
 }
 
 # Claude Code MCPs
