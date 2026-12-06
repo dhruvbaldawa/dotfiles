@@ -110,7 +110,7 @@
       "user": "{{put-username-here}}",
       "password": "",
       "id": "84C7BA6C-A729-4AED-94E9-E97AEFC4B433",
-      "groupId": "32B68CED-6281-447C-B029-20B98CCCBED8"
+      "groupId": "ROOT"
     }
   ],
   "[sql]": {
@@ -191,7 +191,7 @@
   "mssql.connectionGroups": [
     {
       "name": "ROOT",
-      "id": "32B68CED-6281-447C-B029-20B98CCCBED8"
+      "id": "ROOT"
     }
   ],
   "mcp": {
@@ -213,5 +213,6 @@
   "[github-actions-workflow]": {
     "editor.defaultFormatter": "redhat.vscode-yaml"
   },
-  "claudeCode.disableLoginPrompt": true
+  "claudeCode.disableLoginPrompt": true,
+  "idf.hasWalkthroughBeenShown": true
 }
