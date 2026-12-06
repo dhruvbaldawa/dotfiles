@@ -11,10 +11,8 @@ Library/Application Support/nushell/
 {{- if ne .chezmoi.os "linux" }}
 .config/nushell/
 {{- end }}
-{{- /* Claude Code config (moved from ccconfigs): Mac only until pastel's own config is reconciled. */}}
+{{- /* ccstatusline config is Mac only; ~/.claude is managed everywhere (extra profiles: run_after_claude-profiles.sh). */}}
 {{- if ne .chezmoi.os "darwin" }}
-.claude/
-.claude-personal/
 .config/ccstatusline/
 {{- end }}
 {{- /* gpg.ssh.program wrapper: only where git signs through a dedicated agent (Secretive). */}}

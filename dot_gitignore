@@ -46,6 +46,7 @@ editor.env
 .exercism/
 .worktrees/
 .claude/settings.local.json
+**/.claude/settings.local.json
 CLAUDE.local.md
 .claude/worktrees
 

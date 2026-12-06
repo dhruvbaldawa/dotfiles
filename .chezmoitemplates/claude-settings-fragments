@@ -1,0 +1,12 @@
+{{- /* Desired Claude Code settings for one config dir, as a stream of JSON layers that
+       claude_settings_render deep-merges in order (later layers win):
+         1. the shared fragments in claude-settings/, the same on every machine;
+         2. "local": .chezmoidata `claude.settings`, this machine's overrides for every dir;
+         3. with .profile set, .chezmoidata `claude.profiles.<profile>.settings`.
+       Called with (dict "root" $ "profile" "<name>"); an empty profile renders ~/.claude itself. */ -}}
+{{- range list "core" "permissions" "sandbox" "plugins" "automode" "hooks" "local" }}
+{{ includeTemplate (printf "claude-settings/%s.json" .) $.root }}
+{{- end }}
+{{- if .profile }}
+{{ dig "claude" "profiles" .profile "settings" dict $.root | toPrettyJson }}
+{{- end }}

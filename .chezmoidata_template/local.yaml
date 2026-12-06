@@ -15,6 +15,17 @@ git:
     - when: "gitdir:~/**"
       profile: personal
 claude:
-  # Per-machine Claude Code settings, deep-merged last over the shared fragments,
-  # e.g. work-only plugins or marketplaces.
+  # Per-machine Claude Code settings, deep-merged over the shared fragments for ~/.claude
+  # and every profile below, e.g. a plugin or marketplace only this machine uses.
   settings: {}
+  # Optional extra profiles (separate CLAUDE_CONFIG_DIRs, e.g. one per account). Omit for a
+  # single profile: ~/.claude. Each one gets ~/.claude's shared entries (CLAUDE.md, rules,
+  # hooks, agents, commands, skills) as symlinks, and settings.json = ~/.claude's settings
+  # deep-merged with its own `settings`. Pick one with CLAUDE_CONFIG_DIR=~/<dir>.
+  # profiles:
+  #   work:
+  #     dir: .claude-work        # relative to $HOME; default .claude-<name>
+  #     settings:
+  #       enabledPlugins:
+  #         atlassian-mcp@anthropic-plugin-directory: true
+  #   personal: {}
