@@ -1,0 +1,73 @@
+{{- /* Renders empty (chezmoi then skips it) on a machine that declares no extra profiles. */ -}}
+{{- $profiles := dig "claude" "profiles" dict . -}}
+{{- if $profiles -}}
+#!/bin/sh
+# ABOUTME: Provisions the extra Claude Code profiles declared in .chezmoidata `claude.profiles`
+# ABOUTME: from ~/.claude, the master config dir, the way Orca provisions its account profiles.
+# Each profile is its own CLAUDE_CONFIG_DIR and keeps its own login, history and runtime state.
+#   - Shared entries are symlinked to ~/.claude, so there is one copy of each.
+#   - settings.json is a real file: the master's settings plus the profile's own overrides.
+# Anything the user owns is left alone: a real file or folder, or a symlink to somewhere else.
+# A dangling symlink, or a settings.json linked to the master's, is replaced.
+set -eu
+{{ template "claude-settings-lib" . }}
+master={{ joinPath .chezmoi.destDir ".claude" | quote }}
+shared="CLAUDE.md rules hooks agents commands skills output-styles"
+
+warn() { printf 'claude-profiles: %s\n' "$*" >&2; }
+
+# Links each shared entry of the master into profile dir $1 (see the ownership rules above).
+link_shared() {
+  for e in $shared; do
+    src="$master/$e" dst="$1/$e"
+    [ -e "$src" ] || continue
+    if [ -L "$dst" ]; then
+      if [ ! -e "$dst" ]; then
+        rm -f "$dst"
+      elif [ "$(realpath "$dst")" = "$(realpath "$src")" ]; then
+        continue
+      else
+        warn "$dst links elsewhere; left as it is"
+        continue
+      fi
+    elif [ -e "$dst" ]; then
+      warn "$dst is the profile's own copy; left as it is"
+      continue
+    fi
+    ln -s "$src" "$dst"
+  done
+}
+
+# Writes profile dir $1's settings.json from the desired settings $2 over its current ones.
+write_settings() {
+  f="$1/settings.json"
+  if [ -L "$f" ]; then
+    if [ -e "$f" ] && [ "$(realpath "$f")" != "$(realpath "$master/settings.json")" ]; then
+      warn "$f links elsewhere; left as it is"
+      return 0
+    fi
+    rm -f "$f"
+  fi
+  cur=$(cat "$f" 2>/dev/null || :)
+  [ -n "$cur" ] || cur='{}'
+  new=$(printf '%s\n' "$cur" | claude_settings_merge "$2")
+  [ "$new" = "$cur" ] && return 0
+  printf '%s\n' "$new" >"$f.tmp.$$" && mv -f "$f.tmp.$$" "$f"
+}
+
+provision() {
+  case "$2" in
+    "$master" | "$master"/*) warn "profile $1: $2 overlaps $master; skipped"; return 0 ;;
+  esac
+  mkdir -p "$2"
+  chmod 700 "$2"
+  link_shared "$2"
+  write_settings "$2" "$3"
+}
+{{ range $name, $p := $profiles }}
+provision {{ $name | quote }} {{ joinPath $.chezmoi.destDir (get $p "dir" | default (printf ".claude-%s" $name)) | quote }} "$(claude_settings_render <<'CHEZMOI_CLAUDE_FRAGMENTS'
+{{ template "claude-settings-fragments" (dict "root" $ "profile" $name) }}
+CHEZMOI_CLAUDE_FRAGMENTS
+)"
+{{- end }}
+{{ end -}}

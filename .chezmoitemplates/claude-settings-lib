@@ -1,0 +1,22 @@
+# Shell helpers shared by the Claude settings modify script and the profile provisioner.
+
+# Deep-merges the JSON layers on stdin, in order, into one object.
+claude_settings_render() {
+  jq -s 'reduce .[] as $f ({}; . * $f)'
+}
+
+# Merges the desired settings ($1) over the current settings on stdin:
+#   - each top-level key the desired settings define replaces the live one wholesale, so
+#     removing something from a fragment removes it from the live file too;
+#   - top-level keys only in the live file (UI toggles added at runtime) are kept;
+#   - hook groups installed by tools that manage their own hooks (Orca, rex) are kept.
+claude_settings_merge() {
+  jq --argjson des "$1" '
+    def tool_owned: any(.hooks[]?; (.command // "") | test("ORCA_AGENT_HOOK|/\\.orca/|rex __internal"));
+    . as $cur
+    | ($cur + $des)
+    | .hooks = (reduce ((($cur.hooks // {}) + ($des.hooks // {})) | keys_unsorted[]) as $ev ({};
+        .[$ev] = (($des.hooks[$ev] // []) + (($cur.hooks[$ev] // []) | map(select(tool_owned))))))
+    | .hooks |= with_entries(select(.value != []))
+    | if .hooks == {} then del(.hooks) else . end'
+}
