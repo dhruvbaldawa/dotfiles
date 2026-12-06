@@ -73,6 +73,8 @@ elif [[ -d /home/linuxbrew/.linuxbrew ]]; then
   path=("$HOMEBREW_PREFIX/bin" "$HOMEBREW_PREFIX/sbin" $path)
   export INFOPATH="$HOMEBREW_PREFIX/share/info:${INFOPATH:-}"
 fi
+# Homebrew's keg-only curl (OpenSSL) ahead of /usr/bin/curl (LibreSSL 3.3, no post-quantum TLS key exchange).
+path=("$HOMEBREW_PREFIX/opt/curl/bin"(N) $path)
 
 # Shell options ported from prezto's environment/directory modules; everything
 # else prezto set is either a zsh default already or consciously dropped.
