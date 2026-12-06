@@ -117,3 +117,19 @@
 [includeIf "{{ .when }}"]
     path = {{ $.chezmoi.homeDir }}/.gitconfig-{{ .profile }}
 {{- end }}
+{{- with dig "git" "githubHttps" "gh" "" . }}
+
+# GitHub over HTTPS with gh as the credential helper, for machines without a GitHub SSH key.
+# A single rewrite: the gh:/github: shorthands above still expand to SSH.
+[credential "https://github.com"]
+	helper =
+	helper = !{{ . }} auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !{{ . }} auth git-credential
+[url "https://github.com/"]
+	insteadOf = git@github.com:
+	insteadOf = ssh://git@github.com/
+[url "https://gist.github.com/"]
+	insteadOf = git@gist.github.com:
+{{- end }}
