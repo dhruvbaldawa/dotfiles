@@ -1,8 +1,15 @@
 # Shell helpers shared by the Claude settings modify script and the profile provisioner.
 
-# Deep-merges the JSON layers on stdin, in order, into one object.
+# Deep-merges the JSON layers on stdin, in order, into one object. The permission lists
+# (allow, deny, ask) are unioned instead, so a machine or profile layer adds rules without
+# restating the shared ones; everything else is replaced by the later layer.
 claude_settings_render() {
-  jq -s 'reduce .[] as $f ({}; . * $f)'
+  jq -s '
+    def union($a; $b): reduce ($a + $b)[] as $x ([]; if any(.[]; . == $x) then . else . + [$x] end);
+    reduce .[] as $f ({}; . as $acc | (. * $f)
+      | reduce ("allow", "deny", "ask") as $k (.;
+          if ($f.permissions[$k]? | type) == "array" and ($acc.permissions[$k]? | type) == "array"
+          then .permissions[$k] = union($acc.permissions[$k]; $f.permissions[$k]) else . end))'
 }
 
 # Merges the desired settings ($1) over the current settings on stdin:
