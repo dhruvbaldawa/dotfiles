@@ -12,5 +12,5 @@ secretsProfile = {{ $secretsProfile | quote }}
 
 [data.gitSigningKey]
 {{- range $ids }}
-{{ . }} = {{ promptStringOnce $ (printf "gitSigningKey.%s" .) (printf "Git signing key (%s) - SSH .pub path or GPG key ID or blank for unsigned" .) | quote }}
+{{ . }} = {{ promptStringOnce $ (printf "gitSigningKey.%s" .) (printf "Git signing key (%s) - path to the SSH .pub file or blank for unsigned" .) | quote }}
 {{- end }}

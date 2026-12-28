@@ -11,7 +11,7 @@
 {{- end -}}
 {{- range $name, $key := dig "gitSigningKey" dict . -}}
 {{- $p := dig $name dict $profiles -}}
-{{- if and (hasPrefix "~/" $key) (not (get $p "sshSigningKey")) (not (get $p "gpgSigningKey")) -}}
+{{- if and (hasPrefix "~/" $key) (not (get $p "sshSigningKey")) -}}
 {{- $file := joinPath $.chezmoi.homeDir (trimPrefix "~/" $key) -}}
 {{- if stat $file -}}
 {{ (get $p "email") | default (dig "gitEmail" $name "" $) }} namespaces="git" {{ include $file | trim }}

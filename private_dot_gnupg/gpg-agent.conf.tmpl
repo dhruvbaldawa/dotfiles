@@ -1,4 +1,4 @@
-# Not only for GPG: gopass reads this line to pick the program that asks for its age passphrase.
+# Not for GPG: gopass reads this line to pick the program that asks for its age passphrase.
 {{ if ne .chezmoi.os "darwin" -}}
 pinentry-program /usr/bin/pinentry-curses
 {{ else if eq .chezmoi.arch "arm64" -}}

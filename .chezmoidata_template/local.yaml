@@ -9,7 +9,6 @@ git:
     personal:
       email: ""            # empty = the answer given to `chezmoi init`
       sshSigningKey: ""    # e.g. "~/.ssh/id_github_dhruv.pub"; empty = the answer given to `chezmoi init`
-      # gpgSigningKey: ""  # GPG key id when not SSH signing
       # sshKey: ""         # GitHub auth key for core.sshCommand; default ~/.ssh/id_github_dhruv
   includeRules:
     - when: "gitdir:~/**"

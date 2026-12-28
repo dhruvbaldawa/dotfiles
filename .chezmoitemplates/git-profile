@@ -4,10 +4,8 @@
   Reads .chezmoidata git.profiles.<name>:
     email          falls back to gitEmail.<identity>, asked once by `chezmoi init`
     sshKey         GitHub auth key for core.sshCommand; falls back to the caller's sshKey
-    sshSigningKey  set = SSH signing
-    gpgSigningKey  set = GPG signing with this key id
-                   neither = gitSigningKey.<identity>, asked once by `chezmoi init`: an SSH .pub
-                   path or a GPG key id; empty = this machine does not sign
+    sshSigningKey  falls back to gitSigningKey.<identity>, asked once by `chezmoi init`;
+                   empty = this machine does not sign
   and git.sshAgent: set = authenticate and sign through that agent socket (Secretive on the Mac),
   leaving SSH_AUTH_SOCK on the default agent for everything else.
 */ -}}
@@ -16,19 +14,16 @@
 {{- $sshKey := (get $p "sshKey") | default .sshKey -}}
 {{- $email := (get $p "email") | default (dig "gitEmail" .identity "" .data) -}}
 {{- if not $email }}{{ fail (printf "no git email for %q: run `chezmoi init` and answer its questions" .name) }}{{ end -}}
-{{- $key := (get $p "sshSigningKey") | default (get $p "gpgSigningKey") -}}
+{{- $key := get $p "sshSigningKey" -}}
 {{- if not $key -}}
 {{-   if not (hasKey (dig "gitSigningKey" dict .data) .identity) }}{{ fail (printf "no git signing key for %q: run `chezmoi init` and answer its questions" .name) }}{{ end -}}
 {{-   $key = dig "gitSigningKey" .identity "" .data -}}
 {{- end -}}
-{{- $ssh := or (get $p "sshSigningKey") (hasPrefix "~/" $key) (hasPrefix "/" $key) -}}
 [user]
 name = Dhruv Baldawa
 email = {{ $email }}
 {{- if $key }}
 signingkey = {{ $key }}
-{{- end }}
-{{- if $ssh }}
 
 [gpg]
 format = ssh
@@ -38,11 +33,6 @@ allowedSignersFile = ~/.config/git/allowed_signers
 {{- if $agent }}
 program = {{ .data.chezmoi.homeDir }}/.config/git/ssh-keygen-agent
 {{- end }}
-{{- else }}
-
-# Explicit, because another profile included earlier may set gpg.format = ssh.
-[gpg]
-format = openpgp
 {{- end }}
 
 [commit]
