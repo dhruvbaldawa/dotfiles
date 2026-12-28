@@ -1,35 +1,17 @@
 To secure a subset of your Gopass vault with separate access controls, use **sub-stores/mounts** with isolated recipients. Here's how to implement it:
 
 ---
-Generate a GPG key
+Each person needs an age identity. Print the public key (`age1...`) of yours, or create one first:
 ```bash
-gpg --full-generate-key
-Please select what kind of key you want:
-   (1) RSA and RSA
-   (2) DSA and Elgamal
-   (3) DSA (sign only)
-   (4) RSA (sign only)
-   (9) ECC (sign and encrypt) *default*
-  (10) ECC (sign only)
-  (14) Existing key from card
-Your selection? 2
-DSA keys may be between 1024 and 3072 bits long.
-What keysize do you want? (2048) 3072
-Requested keysize is 3072 bits
-Please specify how long the key should be valid.
-         0 = key does not expire
-      <n>  = key expires in n days
-      <n>w = key expires in n weeks
-      <n>m = key expires in n months
-      <n>y = key expires in n years
-Key is valid for? (0) 10y
+gopass age identities keygen   # only if you have none
+gopass age identities
 ```
 
 ### 1. **Create a New Restricted Store**
 Initialize a separate store with its own recipients:
 ```bash
 # Create and mount new store
-gopass init --store restricted --path ~/.password-store-restricted
+gopass init --crypto age --store restricted --path ~/.password-store-restricted
 
 # Verify mount
 gopass mounts
@@ -46,10 +28,10 @@ gopass (/home/user/.password-store)
 Add/remove recipients **only** for the restricted store:
 ```bash
 # Add recipient (e.g., teammate@company.com)
-gopass recipients add --store restricted 0xTEAMMATE_GPG_KEY
+gopass recipients add --store restricted age1TEAMMATE_PUBLIC_KEY
 
 # Remove recipient
-gopass recipients remove --store restricted 0xFORMER_TEAMMATE_KEY
+gopass recipients remove --store restricted age1FORMER_TEAMMATE_PUBLIC_KEY
 ```
 
 ---

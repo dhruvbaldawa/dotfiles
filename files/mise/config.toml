@@ -1,7 +1,7 @@
 # Everything installed on every machine. ~/.config/mise/config.toml links here, so
 # `mise use -g <tool>@<version>` edits this file. Work-only extras: config.work.toml.
 
-# Versioned: pin any of these, e.g. node = "24" or yq = "4.44".
+# Versioned: pin any of these, e.g. yq = "4.44".
 [tools]
 bat = "latest"
 bun = "latest" # Claude Code's status line runs through bunx
@@ -16,7 +16,6 @@ gh = "latest"
 hunk = "latest"
 just = "latest"
 lazygit = "latest"
-node = "lts"
 ripgrep = "latest"
 rtk = "latest"
 "github:joshmedeski/sesh" = "latest"
@@ -26,18 +25,14 @@ uv = "latest"
 yq = "latest"
 zoxide = "latest"
 
-[settings]
-# Follow a project's .nvmrc / .node-version, as fnm did.
-idiomatic_version_file_enable_tools = ["node"]
-
 # System packages, from Homebrew's bottles. Homebrew only publishes the current version
 # of each, so these cannot be pinned.
 [bootstrap.packages]
 "brew:antidote" = "latest"
 "brew:coreutils" = "latest"
 "brew:curl" = "latest"
+"brew:fnm" = "latest" # manages Node; not in mise's registry
 "brew:git" = "latest"
-"brew:gnupg" = { os = "macos" }
 "brew:gopass" = "latest" # not a [tools] entry: bin/shell-env looks for it in Homebrew's bin
 "brew:htop" = "latest"
 "brew:jq" = "latest" # not a [tools] entry: chezmoi's own scripts need it before shims exist

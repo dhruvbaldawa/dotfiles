@@ -16,11 +16,10 @@ Then, once per machine:
 
 ```bash
 gh auth login
-gpg --import < keyfile                                        # exported from another machine
+gopass age identities add                                     # paste the age key when asked
 gopass clone git@github.com:dhruvbaldawa/secrets.git
+fnm install --lts
 ```
-
-For GPG agent caching and Keychain integration, see [docs/gpg_setup.md](docs/gpg_setup.md).
 
 ## Day to day
 
@@ -41,7 +40,7 @@ Removing an entry does not uninstall it; `mise prune` and
 - **Shell**: zsh with antidote, starship prompt
 - **Editors**: vim, VS Code settings
 - **Git**: config with delta diff, diff-so-fancy
-- **Secrets**: gopass integration with GPG, 7-day passphrase caching
+- **Secrets**: gopass with age; `shell-env` caches exports in the OS keyring for 7 days
 - **Tools**: fzf, ripgrep, zoxide, jq, and more
 
 ## Configuration

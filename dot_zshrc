@@ -1,5 +1,5 @@
 # ABOUTME: Interactive zsh setup: shell options, keybinds, completion, antidote
-# ABOUTME: plugins, and disk-cached tool inits (mise/fzf/direnv/zoxide/carapace/starship).
+# ABOUTME: plugins, and disk-cached tool inits (mise/fzf/fnm/direnv/zoxide/carapace/starship).
 
 # Wrappers (e.g. Anthropic's "orca" daemon) point ZDOTDIR at their own dir and
 # re-source ~/.zshrc. Our chezmoi-managed files (.zsh_history, .zsh_plugins.*)
@@ -318,6 +318,8 @@ __cache_eval mise 'mise activate zsh'
 # fzf keybindings/completion (guarded compdef inside; needs compinit above).
 __cache_eval fzf 'fzf --zsh'
 
+# fnm (Node version manager)
+__cache_eval fnm 'fnm env'
 
 # direnv
 __cache_eval direnv 'direnv hook zsh'
