@@ -27,8 +27,9 @@ function dataurl() {
 
 
 function runupdate(){
-    brew update && \
-    brew outdated -q --formula | xargs brew upgrade
+    mise self-update --yes
+    mise upgrade
+    mise bootstrap packages upgrade --manager brew --yes
     # Update antidote-managed zsh plugins (replaces the removed prezto self-update).
     source "$HOMEBREW_PREFIX/share/antidote/antidote.zsh" && antidote update
 }

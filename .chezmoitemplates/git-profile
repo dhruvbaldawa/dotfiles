@@ -1,26 +1,29 @@
 {{- /*
   Shared [user]/signing/ssh block for ~/.gitconfig-<profile>.
-  Call: template "git-profile" (dict "name" "<profile>" "gopassPrefix" "<prefix>" "sshKey" "<default key>" "data" .)
+  Call: template "git-profile" (dict "name" "<profile>" "identity" "<personal|work>" "sshKey" "<default key>" "data" .)
   Reads .chezmoidata git.profiles.<name>:
-    email          non-secret; falls back to gopass <prefix>/profile/gitemail
+    email          falls back to gitEmail.<identity>, asked once by `chezmoi init`
     sshKey         GitHub auth key for core.sshCommand; falls back to the caller's sshKey
-    sshSigningKey  set = SSH signing; unset = GPG signing with gpgSigningKey
-    gpgSigningKey  GPG key id; falls back to gopass <prefix>/profile/gitsigningkey
+    sshSigningKey  falls back to gitSigningKey.<identity>, asked once by `chezmoi init`;
+                   empty = this machine does not sign
   and git.sshAgent: set = authenticate and sign through that agent socket (Secretive on the Mac),
   leaving SSH_AUTH_SOCK on the default agent for everything else.
 */ -}}
 {{- $p := dig "git" "profiles" .name dict .data -}}
 {{- $agent := dig "git" "sshAgent" "" .data -}}
 {{- $sshKey := (get $p "sshKey") | default .sshKey -}}
+{{- $email := (get $p "email") | default (dig "gitEmail" .identity "" .data) -}}
+{{- if not $email }}{{ fail (printf "no git email for %q: run `chezmoi init` and answer its questions" .name) }}{{ end -}}
+{{- $key := get $p "sshSigningKey" -}}
+{{- if not $key -}}
+{{-   if not (hasKey (dig "gitSigningKey" dict .data) .identity) }}{{ fail (printf "no git signing key for %q: run `chezmoi init` and answer its questions" .name) }}{{ end -}}
+{{-   $key = dig "gitSigningKey" .identity "" .data -}}
+{{- end -}}
 [user]
 name = Dhruv Baldawa
-{{- if (get $p "email") }}
-email = {{ (get $p "email") }}
-{{- else }}
-email = {{ gopass (printf "%s/profile/gitemail" .gopassPrefix) }}
-{{- end }}
-{{- if (get $p "sshSigningKey") }}
-signingkey = {{ (get $p "sshSigningKey") }}
+email = {{ $email }}
+{{- if $key }}
+signingkey = {{ $key }}
 
 [gpg]
 format = ssh
@@ -30,20 +33,10 @@ allowedSignersFile = ~/.config/git/allowed_signers
 {{- if $agent }}
 program = {{ .data.chezmoi.homeDir }}/.config/git/ssh-keygen-agent
 {{- end }}
-{{- else }}
-{{- if (get $p "gpgSigningKey") }}
-signingkey = {{ get $p "gpgSigningKey" }}
-{{- else }}
-signingkey = {{ gopass (printf "%s/profile/gitsigningkey" .gopassPrefix) }}
-{{- end }}
-
-# Explicit, because another profile included earlier may set gpg.format = ssh.
-[gpg]
-format = openpgp
 {{- end }}
 
 [commit]
-gpgsign = true
+gpgsign = {{ if $key }}true{{ else }}false{{ end }}
 
 [core]
 {{- if $agent }}

@@ -1,5 +1,5 @@
 # ABOUTME: Interactive zsh setup: shell options, keybinds, completion, antidote
-# ABOUTME: plugins, and disk-cached tool inits (fzf/fnm/direnv/zoxide/carapace/starship).
+# ABOUTME: plugins, and disk-cached tool inits (mise/fzf/fnm/direnv/zoxide/carapace/starship).
 
 # Wrappers (e.g. Anthropic's "orca" daemon) point ZDOTDIR at their own dir and
 # re-source ~/.zshrc. Our chezmoi-managed files (.zsh_history, .zsh_plugins.*)
@@ -311,6 +311,9 @@ zstyle ':completion:*:ssh:*' group-order users hosts-domain hosts-host users hos
 zstyle ':completion:*:(ssh|scp|rsync):*:hosts-host' ignored-patterns '*(.|:)*' loopback ip6-loopback localhost ip6-localhost broadcasthost
 zstyle ':completion:*:(ssh|scp|rsync):*:hosts-domain' ignored-patterns '<->.<->.<->.<->' '^[-[:alnum:]]##(.[-[:alnum:]]##)##' '*@*'
 zstyle ':completion:*:(ssh|scp|rsync):*:hosts-ipaddr' ignored-patterns '^(<->.<->.<->.<->|(|::)([[:xdigit:].]##:(#c,2))##(|%*))' '127.0.0.<->' '255.255.255.255' '::1' 'fe80::*'
+
+# mise puts its tools (files/mise/config.toml) on PATH, so it goes before every init below.
+__cache_eval mise 'mise activate zsh'
 
 # fzf keybindings/completion (guarded compdef inside; needs compinit above).
 __cache_eval fzf 'fzf --zsh'

@@ -1,5 +1,8 @@
 # Shell helpers shared by the Claude settings modify script and the profile provisioner.
 
+# jq comes from files/mise/config.toml; on a new machine Homebrew's bin is not on PATH yet.
+PATH="$PATH:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin"
+
 # Deep-merges the JSON layers on stdin, in order, into one object. The permission lists
 # (allow, deny, ask) are unioned instead, so a machine or profile layer adds rules without
 # restating the shared ones; everything else is replaced by the later layer.

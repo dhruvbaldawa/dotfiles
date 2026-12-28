@@ -1,65 +1,52 @@
 # dotfiles
 
-Personal dotfiles managed with [chezmoi](https://chezmoi.io/).
+Two tools: [chezmoi](https://chezmoi.io/) puts the config files in place, and
+[mise](https://mise.jdx.dev/) installs everything else.
 
-## Bootstrap a new machine
-
-Run the bootstrap script to set up a fresh macOS instance:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/dhruvbaldawa/dotfiles/main/bootstrap.sh | bash
-```
-
-This launches an interactive setup that lets you choose:
-
-- **Packages to install:**
-  - Core CLI tools (git, fzf, ripgrep, starship, etc.)
-  - Desktop applications (VS Code, iTerm2, Arc, Obsidian, etc.)
-  - Work tools (Kubernetes, AWS, Helm, 1Password)
-
-- **Setup steps:**
-  - GitHub CLI authentication
-  - Secrets store (gopass) setup
-  - Dotfiles application (chezmoi)
-
-### Manual GPG setup
-
-During bootstrap, you'll need to import your GPG key on the new machine:
+## Set up a machine
 
 ```bash
-gpg --import < keyfile
-gopass sync
+sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b ~/.local/bin init --apply dhruvbaldawa
 ```
 
-For GPG agent caching and Keychain integration, see [docs/gpg_setup.md](docs/gpg_setup.md).
+This asks for a secrets profile (`personal` or `work`), a git email and a git signing key,
+installs mise and the packages in `files/mise/`, then writes the dotfiles.
 
-## Quick install (existing setup)
-
-If Homebrew and gopass are already configured:
+Then, once per machine:
 
 ```bash
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply dhruvbaldawa
+gh auth login
+gopass age identities add                                     # paste the age key when asked
+gopass clone git@github.com:dhruvbaldawa/secrets.git
+fnm install --lts
 ```
 
-## Local development
+## Day to day
 
-To run the bootstrap script locally:
+| To | Run |
+| --- | --- |
+| Pull and apply changes | `chezmoi update` (or `syncconfigs`) |
+| Add or pin a tool | `mise use -g yq@4.44`, then commit `files/mise/config.toml` |
+| Add a system package or app | edit `files/mise/config.toml`, then `chezmoi apply` |
+| Upgrade tools and packages | `runupdate` |
+| Change the setup answers | `chezmoi init --prompt` |
 
-```bash
-bun run scripts/bootstrap.ts
-```
+A failed install never blocks the dotfiles: `chezmoi apply` finishes and retries it next time.
+Removing an entry does not uninstall it; `mise prune` and
+`mise bootstrap packages prune --dry-run` show what is left over.
 
 ## What's included
 
 - **Shell**: zsh with antidote, starship prompt
 - **Editors**: vim, VS Code settings
 - **Git**: config with delta diff, diff-so-fancy
-- **Secrets**: gopass integration with GPG, 7-day passphrase caching
+- **Secrets**: gopass with age; `shell-env` caches exports in the OS keyring for 7 days
 - **Tools**: fzf, ripgrep, zoxide, jq, and more
 
 ## Configuration
 
-On first run, chezmoi prompts for a secrets profile (`personal` or `work`) to load the appropriate configuration.
+Per-machine settings (SSH signing keys, extra Claude profiles, git include rules) live in
+`.chezmoidata/local.yaml`, which is not committed. Start from `.chezmoidata_template/local.yaml`.
 
 ## Machine-local config: `~/.extra`
 
