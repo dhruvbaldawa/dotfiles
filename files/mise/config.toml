@@ -1,0 +1,90 @@
+# Everything installed on every machine. ~/.config/mise/config.toml links here, so
+# `mise use -g <tool>@<version>` edits this file. Work-only extras: config.work.toml.
+
+# Versioned: pin any of these, e.g. node = "24" or yq = "4.44".
+[tools]
+bat = "latest"
+bun = "latest" # Claude Code's status line runs through bunx
+carapace = "latest"
+chezmoi = "latest"
+delta = "latest"
+difftastic = "latest"
+eza = "latest"
+fd = "latest"
+fzf = "latest"
+gh = "latest"
+hunk = "latest"
+just = "latest"
+lazygit = "latest"
+node = "lts"
+ripgrep = "latest"
+rtk = "latest"
+"github:joshmedeski/sesh" = "latest"
+starship = "latest"
+tlrc = "latest"
+uv = "latest"
+yq = "latest"
+zoxide = "latest"
+
+[settings]
+# Follow a project's .nvmrc / .node-version, as fnm did.
+idiomatic_version_file_enable_tools = ["node"]
+
+# System packages, from Homebrew's bottles. Homebrew only publishes the current version
+# of each, so these cannot be pinned.
+[bootstrap.packages]
+"brew:antidote" = "latest"
+"brew:coreutils" = "latest"
+"brew:curl" = "latest"
+"brew:git" = "latest"
+"brew:gnupg" = { os = "macos" }
+"brew:gopass" = "latest" # not a [tools] entry: bin/shell-env looks for it in Homebrew's bin
+"brew:htop" = "latest"
+"brew:jq" = "latest" # not a [tools] entry: chezmoi's own scripts need it before shims exist
+"brew:pinentry" = "latest"
+"brew:pinentry-mac" = { os = "macos" }
+"brew:rsync" = "latest"
+"brew:tmux" = "latest"
+"brew:tree" = "latest"
+"brew:watch" = "latest"
+"brew:wget" = "latest"
+"brew:zsh" = "latest"
+# for compiling python
+"brew:bzip2" = "latest"
+"brew:libiconv" = { os = "macos" }
+"brew:libzip" = "latest"
+"brew:sqlite" = "latest"
+"brew:zlib" = "latest"
+
+# Fonts
+"brew-cask:font-0xproto" = { os = "macos" }
+"brew-cask:font-0xproto-nerd-font" = { os = "macos" }
+"brew-cask:font-hack" = { os = "macos" }
+"brew-cask:font-hack-nerd-font" = { os = "macos" }
+"brew-cask:font-jetbrains-mono" = { os = "macos" }
+"brew-cask:font-jetbrains-mono-nerd-font" = { os = "macos" }
+"brew-cask:font-readex-pro" = { os = "macos" }
+
+# Desktop apps. adopt: keep a copy that is already installed instead of replacing it.
+"brew-cask:alfred" = { os = "macos" }
+"brew-cask:caffeine" = { os = "macos" }
+"brew-cask:contexts" = { os = "macos" }
+"brew-cask:drawio" = { os = "macos" }
+"brew-cask:grammarly-desktop" = { os = "macos" }
+"brew-cask:jetbrains-toolbox" = { os = "macos" }
+"brew-cask:karabiner-elements" = { os = "macos" }
+"brew-cask:monitorcontrol" = { os = "macos" }
+"brew-cask:obsidian" = { os = "macos" }
+"brew-cask:rectangle" = { os = "macos" }
+"brew-cask:spotify" = { os = "macos" }
+"brew-cask:tailscale-app" = { os = "macos" }
+"brew-cask:todoist-app" = { os = "macos" }
+"brew-cask:voiceink" = { os = "macos" }
+"brew-cask:webcatalog" = { os = "macos" }
+"brew-cask:zoom" = { os = "macos" }
+
+[bootstrap.brew]
+adopt = true
+
+[bootstrap.repos]
+"~/.tmux/plugins/tpm" = { url = "https://github.com/tmux-plugins/tpm" }

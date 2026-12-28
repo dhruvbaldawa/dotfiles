@@ -1,15 +1,10 @@
 files/
 docs/
-scripts/
 README.md
-bootstrap.sh
 bin/executable_z
 .chezmoidata_template
-{{- if ne .chezmoi.os "darwin" }}
-Library/Application Support/nushell/
-{{- end }}
-{{- if ne .chezmoi.os "linux" }}
-.config/nushell/
+{{- if ne .secretsProfile "work" }}
+.config/mise/conf.d/work.toml
 {{- end }}
 {{- /* ccstatusline config is Mac only; ~/.claude is managed everywhere (extra profiles: run_after_claude-profiles.sh). */}}
 {{- if ne .chezmoi.os "darwin" }}

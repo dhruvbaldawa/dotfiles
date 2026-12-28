@@ -1,0 +1,15 @@
+# Extras for machines whose secretsProfile is "work" (~/.config/mise/conf.d/work.toml).
+[tools]
+helm = "latest"
+helmfile = "latest"
+kubecm = "latest"
+kubectl = "latest"
+kubectx = "latest"
+kubens = "latest"
+sops = "latest"
+
+[bootstrap.packages]
+"brew:aws-sso-cli" = "latest"
+"brew:kube-ps1" = "latest"
+"brew-cask:1password" = { os = "macos" }
+"brew-cask:freelens" = { os = "macos" }

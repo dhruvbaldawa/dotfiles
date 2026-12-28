@@ -1,8 +1,20 @@
 {{- /* Lets `git log --show-signature` verify this machine's SSH signatures: one line per
-       git.profiles entry that has sshSigningKey. Renders empty (no file) when none do. */ -}}
-{{- range $name, $p := dig "git" "profiles" dict . -}}
+       git.profiles entry that has sshSigningKey, or per SSH key answered to `chezmoi init`.
+       Renders empty (no file) when there are none. */ -}}
+{{- $profiles := dig "git" "profiles" dict . -}}
+{{- range $name, $p := $profiles -}}
 {{- if (get $p "sshSigningKey") -}}
-{{- if not (get $p "email") }}{{ fail (printf "git.profiles.%s.email is required with sshSigningKey" $name) }}{{ end -}}
-{{ (get $p "email") }} namespaces="git" {{ include (joinPath $.chezmoi.homeDir (trimPrefix "~/" (get $p "sshSigningKey"))) | trim }}
+{{- $email := (get $p "email") | default (dig "gitEmail" $name "" $) -}}
+{{- if not $email }}{{ fail (printf "git.profiles.%s.email is required with sshSigningKey" $name) }}{{ end -}}
+{{ $email }} namespaces="git" {{ include (joinPath $.chezmoi.homeDir (trimPrefix "~/" (get $p "sshSigningKey"))) | trim }}
 {{ end -}}
+{{- end -}}
+{{- range $name, $key := dig "gitSigningKey" dict . -}}
+{{- $p := dig $name dict $profiles -}}
+{{- if and (hasPrefix "~/" $key) (not (get $p "sshSigningKey")) (not (get $p "gpgSigningKey")) -}}
+{{- $file := joinPath $.chezmoi.homeDir (trimPrefix "~/" $key) -}}
+{{- if stat $file -}}
+{{ (get $p "email") | default (dig "gitEmail" $name "" $) }} namespaces="git" {{ include $file | trim }}
+{{ end -}}
+{{- end -}}
 {{- end -}}

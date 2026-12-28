@@ -2,3 +2,10 @@
 # ABOUTME: Purges the prezto install now that zsh runs on antidote alone.
 .zprezto
 .zpreztorc
+# Nushell and Zellij configs, no longer managed here. Nushell's own history and local.nu are kept.
+.config/zellij/config.kdl
+Library/Application Support/nushell/config.nu
+Library/Application Support/nushell/env.nu
+Library/Application Support/nushell/modules/git.nu
+Library/Application Support/nushell/modules/helpers.nu
+Library/Application Support/nushell/modules/tools.nu

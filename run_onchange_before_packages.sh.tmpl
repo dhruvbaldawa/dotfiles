@@ -1,0 +1,25 @@
+{{- /* Re-runs when the package lists change, and after a run that failed. */ -}}
+{{- $failed := joinPath .chezmoi.homeDir ".cache/dotfiles-packages-failed" -}}
+#!/bin/bash
+# ABOUTME: Installs mise if missing, then everything in files/mise/.
+# config: {{ include "files/mise/config.toml" | sha256sum }}
+# work:   {{ if eq .secretsProfile "work" }}{{ include "files/mise/config.work.toml" | sha256sum }}{{ end }}
+# retry:  {{ if stat $failed }}{{ now | unixEpoch }}{{ end }}
+set -u
+export PATH="$HOME/.local/bin:$PATH"
+failed={{ $failed | quote }}
+
+# The links in ~/.config/mise do not exist yet on a new machine, so read the config from the repo.
+export MISE_CONFIG_DIR={{ joinPath .chezmoi.sourceDir "files/mise" | quote }}
+{{- if eq .secretsProfile "work" }}
+export MISE_ENV=work
+{{- end }}
+
+if { command -v mise >/dev/null || curl -fsSL https://mise.run | sh; } &&
+  mise bootstrap --yes --only packages,repos,tools; then
+  rm -f "$failed"
+else
+  # Never block the dotfiles on a package: finish the apply and try again next time.
+  mkdir -p "${failed%/*}" && touch "$failed"
+  echo "packages: some installs failed; the next 'chezmoi apply' retries them" >&2
+fi

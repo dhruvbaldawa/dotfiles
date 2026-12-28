@@ -1,9 +1,16 @@
-{{ $secretsProfile := promptStringOnce . "secretsProfile" "What is your secrets profile" -}}
-
+{{- /* Asked once per machine; `chezmoi init` again asks only what is new. .chezmoidata/local.yaml wins over the git answers. */ -}}
+{{- $secretsProfile := promptStringOnce . "secretsProfile" "Secrets profile: personal or work" | default "personal" -}}
+{{- $ids := list "personal" -}}
+{{- if ne $secretsProfile "personal" }}{{ $ids = append $ids $secretsProfile }}{{ end -}}
 [data]
-secretsProfile = {{ $secretsProfile | quote | default "personal" }}
-nushell_dir = """{{ if eq .chezmoi.os "darwin" -}}
-    Library/Application Support/nushell
-{{- else -}}
-    .config/nushell
-{{- end -}}"""
+secretsProfile = {{ $secretsProfile | quote }}
+
+[data.gitEmail]
+{{- range $ids }}
+{{ . }} = {{ promptStringOnce $ (printf "gitEmail.%s" .) (printf "Git email (%s)" .) | quote }}
+{{- end }}
+
+[data.gitSigningKey]
+{{- range $ids }}
+{{ . }} = {{ promptStringOnce $ (printf "gitSigningKey.%s" .) (printf "Git signing key (%s) - SSH .pub path or GPG key ID or blank for unsigned" .) | quote }}
+{{- end }}

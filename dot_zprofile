@@ -63,6 +63,7 @@ cdpath=(
 path=(
   ~/bin
   ~/.local/bin
+  ~/.local/share/mise/shims
   /usr/local/{bin,sbin}
   /usr/local/share/npm/bin
   /usr/{bin,sbin}

@@ -6,7 +6,7 @@ This dotfiles repo configures GPG agent to cache passphrases for 7 days with pla
 
 ### macOS (via Homebrew)
 
-Already included in `Brewfile`:
+Already included in `files/mise/config.toml`:
 
 ```bash
 brew install gnupg pinentry-mac

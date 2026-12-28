@@ -4,12 +4,12 @@ git:
   # sshAgent: "/Users/<you>/Library/Containers/com.maxgoedjen.Secretive.SecretAgent/Data/socket.ssh"
   # Optional: GitHub over HTTPS with gh as credential helper (no GitHub SSH key on this machine).
   # githubHttps:
-  #   gh: "/home/linuxbrew/.linuxbrew/bin/gh"
+  #   gh: "/home/<you>/.local/share/mise/shims/gh"
   profiles:
     personal:
-      email: ""            # non-secret; empty = read from gopass personal/profile/gitemail
-      sshSigningKey: ""    # e.g. "~/.ssh/id_github_dhruv.pub"; empty = GPG signing
-      # gpgSigningKey: ""  # GPG key id when not SSH signing; empty = read from gopass
+      email: ""            # empty = the answer given to `chezmoi init`
+      sshSigningKey: ""    # e.g. "~/.ssh/id_github_dhruv.pub"; empty = the answer given to `chezmoi init`
+      # gpgSigningKey: ""  # GPG key id when not SSH signing
       # sshKey: ""         # GitHub auth key for core.sshCommand; default ~/.ssh/id_github_dhruv
   includeRules:
     - when: "gitdir:~/**"
