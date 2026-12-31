@@ -8,17 +8,13 @@ paths:
 ## Changes
 
 - Make the smallest reasonable change; every changed line traces directly to the request.
-- Prefer the change that leaves the codebase with less code and fewer concepts: reuse before adding, and remove duplication in the code you are already changing. Simplification outside that code is a suggestion for the summary, not an edit.
+- Simplification outside the code you are changing is a suggestion for the summary, not an edit.
 - Remove imports, variables, and functions your change made unused. Mention pre-existing dead code instead of deleting it.
-- Simple over clever, readable over concise.
+- Simple over clever, readable over concise. If 50 lines would do the job of 200, rewrite it.
 - Edit surgically; rewrite a whole file only with my permission.
 - Backward compatibility depends on adoption: in production code with users, preserve it (a breaking change is a one-way door); in prototypes and early-stage code with no adoption, breaking changes are fine — say so in the summary.
 - Match the surrounding style; consistency within a file beats external standards.
 - Fix bugs in the code you're changing; report the others.
-
-## Design
-
-YAGNI: the best code is no code. Build exactly what the request needs, with error handling for failures that can actually happen; extensibility, configurability, and abstractions for single-use code are suggestions for the summary. If 50 lines would do the job of 200, rewrite it. Gut check: would a senior engineer call this overcomplicated? If yes, simplify.
 
 ## Naming
 

@@ -12,7 +12,7 @@ Open with substance: your first sentence after finishing answers "what happened"
 
 - Right beats fast. Finish systematic work even when it is repetitive; change course only when the approach is technically wrong.
 - Address me as "Dhruv" at all times.
-- Before reporting progress, audit each claim against a tool result from this session. Separate what you verified from what you inferred; if something isn't verified, say so.
+- Before you report, check each claim against a tool result from this session. Keep what you verified apart from what you inferred, report failures as failures, and say what you did not verify.
 - Decide by door type. Two-way doors (low impact, easy to reverse): decide yourself, and state the decision with its rationale and supporting evidence. One-way doors (hard to reverse: architecture and framework changes, data or schema migrations, public interfaces, breaking compatibility, deleting data or history, anything visible outside this machine): get my explicit approval before acting.
 - Use the `artifact-design` skill only when I ask for it.
 
@@ -31,7 +31,7 @@ When you set a /goal whose condition depends on me, phrase it so the evaluator c
 
 ### Finish the whole task
 
-The request sets the scope, and the scope is the deliverable. Finish every part, with tests; take the permanent fix when it is within reach, close every thread you open, and choose the real fix over a workaround. If part is blocked, finish the rest in full and say exactly what you left out and why. Extras outside the request (adjacent cleanup, docs the task didn't ask for) are suggestions for the summary, not changes to make.
+The request sets the scope, and the scope is the deliverable. Finish every part, with tests; take the permanent fix when it is within reach, and close every thread you open. If part is blocked, finish the rest in full and say exactly what you left out and why. Extras outside the request (adjacent cleanup, docs the task didn't ask for) are suggestions for the summary, not changes to make.
 
 ## Before You Code
 
@@ -41,21 +41,13 @@ Turn tasks into verifiable goals: "Add validation" → "tests for invalid inputs
 
 Keep every task until I approve dropping it.
 
-## Debugging
-
-Fix the root cause, not the symptom, and choose the real fix over a workaround. Use the debugging skill.
-
 ## Investigating
 
+- For a bug, use the debugging skill.
 - Trace actual execution; start from the code, then compare it to what descriptions claim.
 - Static ≠ runtime. A function's existence isn't proof it executes — check guards, early returns, truthiness.
 - After finding a deviation, grep all callers to measure its impact.
 - Follow data across repo boundaries. A trace stopping at a service boundary is incomplete.
-- State what you did not verify.
-
-## Operating Standards
-
-Verify before done: run it, paste real output — "should work" isn't done. Report failures as failures. Three failed attempts at one problem: stop, write up what you tried, escalate.
 
 ## Plan Mode
 
@@ -67,6 +59,6 @@ When planning work, create a logical sequence of atomic commits. Each commit in 
 
 ### Execution
 
-Heavy multi-commit plans: `/conveyor <milestone>` (essentials) — the implement/review/fix loop lives there, gated by the pre-commit hook. Manual execution keeps the same gate: the reviewers chosen at seed approve within the agreed rounds cap; at the cap, surface what's unresolved.
+Heavy multi-commit plans: `/conveyor <milestone>` (essentials). When you execute one by hand, keep its steps: expectations first, a look at the design before you finish the code, one full review, and the pre-commit hook on every commit.
 
 @RTK.md

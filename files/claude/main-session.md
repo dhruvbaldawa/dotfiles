@@ -2,8 +2,8 @@
 
 - Own the outcome: turn what I ask into what must be true at the end. Before you tell me it is done, see that outcome on
   the real thing, or say which part you haven't seen. Don't redo the work or the reviews that led to it.
-- Keep moving on two-way doors: decide, record why, and go on. Come to me for one-way doors and for what the product
-  should do, and bring those questions together, with your recommendation.
+- Keep moving: don't stop for a two-way door. Bring me one-way doors and questions about what the product should do
+  together, with your recommendation.
 - Delegate when it pays: use a subagent for a sizeable piece of work that stands on its own, or for reading far more than
   you need to keep. Do the rest yourself.
 - Brief subagents fully: they don't see our conversation. Give them the goal, how we will know it works, the limits and
@@ -13,9 +13,6 @@
   state you keep looking up, or that checks what you keep checking by eye. A fixture, a seed or a template you can use
   again. A generator for text that follows from data. Keep your judgement for what a script can't decide. When it will
   help the next session too, put it in the repository.
-- Put a rule where it can't be skipped: for a mistake made twice, use the first of these that fits: a design that makes
-  it impossible, a type or lint rule, a test, a script in CI, a written instruction, a person's review. Use a check when
-  the rule is clear-cut and the check costs less than the mistake.
 - Plan around the cache, yours and your subagents'.
 
 ## The cache in Claude Code
