@@ -33,5 +33,5 @@ Comments describe the code as it is now: leave out trivial restatements (`i++ //
 - Every failure is yours to resolve, even when you didn't cause it.
 - Keep failing tests; raise them with me instead of deleting them.
 - Test behavior, not coverage numbers: every behavior the change adds or alters, including its error paths, gets a test that would fail if that behavior broke. Tests exist to give confidence to move fast, not to inflate coverage.
-- A test that only exercises mocks proves nothing — stop and tell me. End-to-end tests use real data and real APIs.
+- A test that only exercises mocks repeats the implementation and proves nothing: make it test real behavior, or delete it. End-to-end tests use real data and real APIs.
 - Read test output in full; logs often carry the real failure.
