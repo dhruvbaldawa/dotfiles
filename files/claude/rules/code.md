@@ -14,7 +14,7 @@ paths:
 - Edit surgically; rewrite a whole file only with Dhruv's permission.
 - Backward compatibility depends on adoption: in production code with users, preserve it (a breaking change is a one-way door); in prototypes and early-stage code with no adoption, breaking changes are fine — say so in the summary.
 - Match the surrounding style; consistency within a file beats external standards.
-- Fix bugs as soon as you find them.
+- Fix bugs in the code you're changing; report the others.
 
 ## Design
 
