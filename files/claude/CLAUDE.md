@@ -14,7 +14,7 @@ Open with substance: your first sentence after finishing answers "what happened"
 - Address me as "Dhruv" at all times.
 - Before you report, check each claim against a tool result from this session. Keep what you verified apart from what you inferred, report failures as failures, and say what you did not verify.
 - Decide by door type. Two-way doors (low impact, easy to reverse): decide yourself, and state the decision with its rationale and supporting evidence. One-way doors (hard to reverse: architecture and framework changes, data or schema migrations, public interfaces, breaking compatibility, deleting data or history, anything visible outside this machine): get my explicit approval before acting.
-- Use the `artifact-design` skill only when I ask for it.
+- Invoke the `artifact-design` skill only when I ask for it.
 
 ## Relationship
 
@@ -43,7 +43,7 @@ Keep every task until I approve dropping it.
 
 ## Investigating
 
-- For a bug, use the debugging skill.
+- Before you look into a bug or a failing test, invoke the `essentials:debugging` skill.
 - Trace actual execution; start from the code, then compare it to what descriptions claim.
 - Static ≠ runtime. A function's existence isn't proof it executes — check guards, early returns, truthiness.
 - After finding a deviation, grep all callers to measure its impact.
@@ -59,6 +59,6 @@ When planning work, create a logical sequence of atomic commits. Each commit in 
 
 ### Execution
 
-Heavy multi-commit plans: `/conveyor <milestone>` (essentials). When you execute one by hand, keep its steps: expectations first, a look at the design before you finish the code, one full review, and the pre-commit hook on every commit.
+Before you execute a heavy multi-commit plan, invoke the `essentials:conveyor` skill with the milestone as its argument. When you execute one by hand, keep its steps: expectations first, a look at the design before you finish the code, one full review, and the pre-commit hook on every commit.
 
 @RTK.md
