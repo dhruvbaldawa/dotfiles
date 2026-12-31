@@ -61,4 +61,4 @@ When planning work, create a logical sequence of atomic commits. Each commit in 
 
 Before you execute a heavy multi-commit plan, invoke the `essentials:conveyor` skill with the milestone as its argument. When you execute one by hand, keep its steps: expectations first, a look at the design before you finish the code, one full review, and the pre-commit hook on every commit.
 
-@RTK.md
+@~/.claude/RTK.md
